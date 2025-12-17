@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pengukuran Tinggi Badan & BMI (Edisi Elegan)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+        
+        /* Tema Warna: Teal (hijau kebiruan) */
+        :root {
+            --primary-color: #bdbb8d; /* teal-600 */
+            --secondary-color: #c8cf90; /* teal-500 */
+            --background-color: #f0fdfa; /* teal-50 */
+        }
+        
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            background-color: var(--background-color);
+            background-image: url("OIP.webp");
+
+        }
+        .card { 
+            background: white; 
+            border-radius: 12px; 
+            padding: 2rem; 
+            box-shadow: 0 10px 15px -3px rgba(230, 198, 198, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease-in-out;
+        }
+        .card:hover {
+            /* transform: translateY(-2px); */
+        }
+        .btn { 
+            padding: 10px 16px; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            transition: all 0.3s ease;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .input-style {
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 12px;
+            width: 100%;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .input-style:focus {
+            border-color: var(--secondary-color);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.2);
+        }
+    </style>
+</head>
+<body class="sm:p-8"> 
+    <div class="max-w-6xl mx-auto p-4 md:p-8">
+        <h1 class="text-4xl font-extrabold text-center mb-10 text-green-800 flex items-center justify-center">
+            <span class="mr-3 text-teal-600">⚖️</span> Sistem Pengukuran Tinggi Badan & BMI
+        </h1>
+
+        <div id="auth" class="max-w-md mx-auto hidden">
+            <div id="login" class="card mb-4 border-t-4 border-teal-600">
+                <h2 class="font-bold mb-6 text-2xl text-center text-teal-600">Masuk ke Akun Anda</h2>
+                <input id="loginEmail" type="email" placeholder="Email" class="input-style mb-4">
+                <input id="loginPass" type="password" placeholder="Password" class="input-style mb-6">
+                <button id="btnLogin" class="btn bg-teal-600 hover:bg-teal-700 text-white w-full">
+                    <span class="mr-2">🔑</span> Login
+                </button>
+                <p class="text-sm mt-6 text-center text-gray-600">Belum punya akun? <a href="#" id="toReg" class="text-blue-600 hover:text-blue-700 font-medium transition duration-200">Daftar di sini</a></p>
+            </div>
+
+            <div id="register" class="card hidden mb-4 border-t-4 border-blue-600">
+                <h2 class="font-bold mb-6 text-2xl text-center text-blue-600">Daftar Akun Baru</h2>
+                <input id="regName" placeholder="Nama Lengkap" class="input-style mb-4">
+                <input id="regEmail" type="email" placeholder="Email" class="input-style mb-4">
+                <input id="regPass" type="password" placeholder="Password (min. 6 kar.)" class="input-style mb-6">
+                <button id="btnRegister" class="btn bg-blue-600 hover:bg-blue-700 text-white w-full">
+                    <span class="mr-2">📝</span> Daftar Sekarang
+                </button>
+                <p class="text-sm mt-6 text-center text-gray-600">Sudah punya akun? <a href="#" id="toLogin" class="text-teal-600 hover:text-teal-700 font-medium transition duration-200">Login</a></p>
+            </div>
+        </div>
+        <div id="dashboard" class="hidden space-y-10">
+            <div class="card p-6 border-l-8 border-teal-600 flex flex-col md:flex-row justify-between items-start md:items-center">
+                <div class="mb-4 md:mb-0">
+                    <h2 class="text-2xl font-bold text-gray-800">👋 Halo, <span id="userName" class="text-teal-600">Pengguna</span></h2>
+                    <p id="userEmail" class="text-gray-500 text-sm"></p>
+                </div>
+                <div class="flex items-center space-x-6">
+                    <div class="text-center">
+                        <p class="text-sm text-gray-500 font-semibold">Total Catatan</p>
+                        <p id="totalPengukuran" class="text-3xl font-extrabold text-teal-600">0</p>
+                    </div>
+                    <button id="btnLogout" class="btn border border-gray-300 bg-red-50 hover:bg-red-100 text-red-600">
+                        🚪 Logout
+                    </button>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-1 card h-fit">
+                    <h2 class="font-bold text-2xl mb-6 text-teal-600 border-b pb-3 flex items-center">
+                        <span class="mr-2">➕</span> Catat Pengukuran Baru
+                    </h2>
+                    
+                    <div id="sensorStatus" class="p-4 mb-5 text-center text-sm rounded-lg bg-yellow-50 text-yellow-700 border border-yellow-300 font-medium">
+                        ⚠️ Data sensor (ThingSpeak) belum terhubung atau perlu konfigurasi.
+                    </div>
+                    
+                    <label class="text-sm font-semibold text-gray-700 block mb-1">Nama/Label Pengukuran</label>
+                    <input id="dataNama" placeholder="Contoh: Diri Sendiri / Anak" class="input-style mb-4">
+                    
+                    <label class="text-sm font-semibold text-gray-700 block mb-1">Tinggi Badan (cm)</label>
+                    <input id="dataTinggi" type="number" placeholder="Tinggi Badan (cm)" class="input-style mb-4 bg-teal-50 border-teal-300 font-semibold" oninput="hitungOtomatis()" title="Data ini akan diisi otomatis dari sensor jika terhubung" readonly>
+                    
+                    <label class="text-sm font-semibold text-gray-700 block mb-1">Berat Badan (kg)</label>
+                    <input id="dataBerat" type="number" placeholder="Berat Badan (kg)" class="input-style mb-6" oninput="hitungOtomatis()">
+                    
+                    <div class="p-5 mb-6 border-2 rounded-xl text-center transition duration-300" id="hasilBox">
+                        <h3 class="font-bold text-xl text-gray-600 mb-2">Hasil Perhitungan BMI:</h3>
+                        <p class="text-6xl font-extrabold" id="hasilBMI">0.00</p>
+                        <p class="font-bold text-2xl mt-2" id="hasilKategori">Masukkan data</p>
+                    </div>
+
+                    <button id="btnTambahPengukuran" class="btn bg-teal-600 hover:bg-teal-700 text-white w-full text-lg shadow-lg shadow-teal-500/50">
+                        <span class="mr-2">✅</span> Simpan Pengukuran
+                    </button>
+                    <p class="text-xs text-center text-gray-500 mt-3">Data disimpan secara lokal di browser Anda.</p>
+                </div>
+                <div class="lg:col-span-2 space-y-8">
+                    <div class="card">
+                        <h2 class="font-bold text-2xl mb-4 text-teal-600 border-b pb-3 flex items-center">
+                            <span class="mr-2">📊</span> Trend BMI Anda
+                        </h2>
+                        <p class="text-sm text-gray-500 mb-4">Area berwarna hijau menunjukkan zona BMI Normal (18.5 - 25.0).</p>
+                        <div style="height: 350px;"><canvas id="bmiChart"></canvas></div>
+                    </div>
+                    
+                    <div class="card">
+                        <h2 class="font-bold text-2xl mb-4 text-teal-600 border-b pb-3 flex items-center">
+                            <span class="mr-2">📋</span> Riwayat 5 Catatan Terakhir
+                        </h2>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm rounded-lg border-collapse">
+                                <thead class="bg-gray-100 border-b-2 border-teal-200">
+                                    <tr>
+                                        <th class="p-3 text-left">Tanggal</th>
+                                        <th class="p-3 text-left">Nama</th>
+                                        <th class="p-3 text-right">Tinggi (cm)</th>
+                                        <th class="p-3 text-right">BMI</th>
+                                        <th class="p-3 text-center">Kategori</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabelRiwayatCepat">
+                                    <tr><td colspan="5" class="p-4 text-center text-gray-500 border-b">Belum ada data tercatat.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 border-b pb-3">
+                    <h2 class="font-bold text-2xl text-teal-600 mb-3 sm:mb-0 flex items-center">
+                        <span class="mr-2">📜</span> Daftar Riwayat Lengkap
+                    </h2>
+                    <div class="flex flex-wrap space-x-3">
+                        <button id="btnDownloadCSV" class="btn bg-green-600 hover:bg-green-700 text-white text-sm mt-2 sm:mt-0">
+                            <span class="mr-1">⬇️</span> Unduh Data (CSV)
+                        </button>
+                        <button id="btnHapusSemua" class="btn bg-red-600 hover:bg-red-700 text-white text-sm mt-2 sm:mt-0">
+                            <span class="mr-1">🗑️</span> Hapus Semua Data
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="table-responsive overflow-x-auto">
+                    <table class="w-full border-collapse text-sm">
+                        <thead class="bg-gray-100 border-b-2 border-teal-200">
+                            <tr>
+                                <th class="p-3 text-left min-w-[100px]">Tanggal</th>
+                                <th class="p-3 text-left min-w-[150px]">Nama</th>
+                                <th class="p-3 text-right min-w-[100px]">Tinggi (cm)</th>
+                                <th class="p-3 text-right min-w-[100px]">Berat (kg)</th>
+                                <th class="p-3 text-right min-w-[100px]">BMI</th>
+                                <th class="p-3 text-center min-w-[150px]">Kategori</th>
+                                <th class="p-3 text-center min-w-[80px]">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelPengukuranLengkap">
+                            <tr><td colspan="7" class="p-4 text-center text-gray-500 border-b">Belum ada data tercatat.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            </div>
+        </div>
+
+<script>
+    // --- KONFIGURASI IoT ---
+    // Ganti dengan ID dan Kunci ThingSpeak Anda yang sebenarnya
+    const THINGSPEAK_CHANNEL_ID = 'GANTI_DENGAN_ID_CHANNEL_ANDA'; 
+    const THINGSPEAK_READ_API_KEY = 'GANTI_DENGAN_READ_API_KEY_ANDA'; 
+    const POLLING_INTERVAL = 15000; // 15 detik
+
+    // --- KONSTANTA LOKAL & GLOBAL ---
+    const LS_CURRENT_USER = "current_user_id";
+    const LS_USERS = "users_tinggibadan_v2"; // Update key
+    const LS_PENGUKURAN = "pengukuran_tinggibadan_v2"; // Update key
+    let currentUser = null;
+    let intervalPengukuran;
+    let bmiChartInstance = null;
+    let nextPengukuranId = 1;
+
+    // --- UTILITY: GET & SET DATA LOKAL ---
+    function getLocalStorage(key) {
+        try {
+            return JSON.parse(localStorage.getItem(key));
+        } catch (e) {
+            console.error("Error parsing localStorage key:", key, e);
+            return null;
+        }
+    }
+    function setLocalStorage(key, data) {
+        localStorage.setItem(key, JSON.stringify(data));
+    }
+
+    // --- FUNGSI BMI & KATEGORI (Menggunakan klasifikasi WHO Asia-Pasifik, lebih umum di Indonesia) ---
+    function hitungBMI(tinggiCm, beratKg) {
+        const tinggi = parseFloat(tinggiCm);
+        const berat = parseFloat(beratKg);
+
+        if (tinggi <= 0 || berat <= 0 || isNaN(tinggi) || isNaN(berat)) {
+            return { bmi: "0.00", kategori: "Invalid Data", warna: "text-gray-500", style: "bg-gray-50 border-gray-300" };
+        }
+        
+        const tinggiM = tinggi / 100;
+        const bmi = berat / (tinggiM * tinggiM);
+
+        let kategori = "";
+        let warna = "text-gray-500";
+        let style = "bg-gray-50 border-gray-300";
+        
+        // Klasifikasi WHO Asia-Pasifik (umum di Indonesia)
+        if (bmi < 18.5) { 
+            kategori = "Kurus"; 
+            warna = "text-orange-600"; 
+            style = "bg-orange-50 border-orange-300"; 
+        }
+        else if (bmi >= 18.5 && bmi < 23.0) { // Normal
+            kategori = "Normal"; 
+            warna = "text-teal-600 font-bold"; 
+            style = "bg-teal-50 border-teal-300"; 
+        }
+        else if (bmi >= 23.0 && bmi < 25.0) { // Risiko Kelebihan Berat Badan
+            kategori = "Risiko BB Lebih"; 
+            warna = "text-yellow-700"; 
+            style = "bg-yellow-50 border-yellow-300"; 
+        }
+        else if (bmi >= 25.0 && bmi < 30.0) { // Obesitas I
+            kategori = "Obesitas I (Gemuk)"; 
+            warna = "text-red-600"; 
+            style = "bg-red-50 border-red-300"; 
+        }
+        else { // Obesitas II
+            kategori = "Obesitas II (Sangat Gemuk)"; 
+            warna = "text-red-700 font-bold"; 
+            style = "bg-red-100 border-red-500"; 
+        }
+
+        return { 
+            bmi: bmi.toFixed(2),
+            kategori: kategori,
+            warna: warna,
+            style: style
+        };
+    }
+
+    // --- FUNGSI HITUNG OTOMATIS (Real-Time) ---
+    function hitungOtomatis() {
+        const tinggi = document.getElementById("dataTinggi").value;
+        const berat = document.getElementById("dataBerat").value;
+        const hasilBMIEl = document.getElementById("hasilBMI");
+        const hasilKategoriEl = document.getElementById("hasilKategori");
+        const hasilBoxEl = document.getElementById("hasilBox");
+
+        const { bmi, kategori, warna, style } = hitungBMI(tinggi, berat);
+
+        hasilBMIEl.innerText = bmi;
+        hasilKategoriEl.innerText = kategori;
+        hasilKategoriEl.className = `font-bold text-2xl mt-2 ${warna}`;
+        hasilBoxEl.className = `p-5 mb-6 border-2 rounded-xl text-center transition duration-300 ${style}`;
+        
+        if (parseFloat(bmi) === 0.00 || isNaN(parseFloat(tinggi)) || isNaN(parseFloat(berat))) {
+             hasilBMIEl.innerText = "0.00";
+             hasilKategoriEl.innerText = "Masukkan data";
+             hasilKategoriEl.className = "font-bold text-2xl mt-2 text-gray-500";
+             hasilBoxEl.className = "p-5 mb-6 border-2 rounded-xl text-center transition duration-300 border-gray-300 bg-gray-50";
+        }
+    }
+
+    // --- FUNGSI AMBIL DATA OTOMATIS DARI THINGSPEAK ---
+    async function ambilDataOtomatis() {
+        const statusEl = document.getElementById("sensorStatus");
+        const isDefaultConfig = THINGSPEAK_CHANNEL_ID.includes('GANTI_DENGAN');
+
+        if (document.getElementById("dashboard").classList.contains("hidden")) {
+            return; // Jangan ambil data jika belum login
+        }
+        
+        if (isDefaultConfig) {
+             statusEl.innerHTML = `⚠️ **Sensor (ThingSpeak)** belum terhubung/dikonfigurasi. Gunakan mode manual.`;
+             statusEl.className = "p-4 mb-5 text-center text-sm rounded-lg bg-yellow-50 text-yellow-700 border border-yellow-300 font-medium";
+             document.getElementById("dataTinggi").value = ''; // Kosongkan jika belum dikonfigurasi
+             return;
+        }
+
+        try {
+            const url = `https://api.thingspeak.com/channels/${THINGSPEAK_CHANNEL_ID}/fields/1/last.json?api_key=${THINGSPEAK_READ_API_KEY}`;
+            const response = await fetch(url);
+            const data = await response.json();
+            
+            const tinggiTerbaru = parseFloat(data.field1); 
+            
+            if (!isNaN(tinggiTerbaru) && tinggiTerbaru > 10 && tinggiTerbaru <= 250) {
+                document.getElementById("dataTinggi").value = tinggiTerbaru.toFixed(2);
+                statusEl.innerHTML = `✅ **Sensor Aktif:** Tinggi terakhir dibaca: **${tinggiTerbaru.toFixed(2)} cm** (${new Date(data.created_at).toLocaleTimeString('id-ID')})`;
+                statusEl.className = "p-4 mb-5 text-center text-sm rounded-lg bg-teal-50 text-teal-700 border border-teal-300 font-medium";
+                hitungOtomatis(); 
+            } else {
+                statusEl.innerHTML = `❌ **Error Sensor:** Data tinggi tidak valid (${data.field1 || 'null'}).`;
+                statusEl.className = "p-4 mb-5 text-center text-sm rounded-lg bg-red-50 text-red-700 border border-red-300 font-medium";
+            }
+        } catch (error) {
+            console.error("Gagal mengambil data dari ThingSpeak:", error);
+            statusEl.innerHTML = `❌ **Error Koneksi:** Gagal menghubungi ThingSpeak. Cek koneksi atau kunci API.`;
+            statusEl.className = "p-4 mb-5 text-center text-sm rounded-lg bg-red-50 text-red-700 border border-red-300 font-medium";
+        }
+    }
+
+    // --- LOGIC AUTHENTIKASI & SESI ---
+
+    function toggleAuth(login) {
+        document.getElementById("login").classList.toggle("hidden", !login);
+        document.getElementById("register").classList.toggle("hidden", login);
+        document.getElementById("loginEmail").value = '';
+        document.getElementById("loginPass").value = '';
+        document.getElementById("regName").value = '';
+        document.getElementById("regEmail").value = '';
+        document.getElementById("regPass").value = '';
+    }
+
+    document.getElementById("btnRegister").onclick = () => {
+        const name = document.getElementById("regName").value.trim();
+        const email = document.getElementById("regEmail").value.trim();
+        const pass = document.getElementById("regPass").value.trim();
+        
+        if (!name || !email || !pass) return alert("⚠️ Lengkapi semua kolom pendaftaran!");
+        if (pass.length < 6) return alert("⚠️ Password minimal 6 karakter!");
+        if (!email.includes('@')) return alert("⚠️ Format email tidak valid!");
+
+        const users = getLocalStorage(LS_USERS) || [];
+        if (users.find(u => u.email === email)) return alert("❌ Email sudah terdaftar!");
+        
+        users.push({ id: Date.now(), name, email, pass }); // ID unik untuk setiap user
+        setLocalStorage(LS_USERS, users);
+        alert("✅ Pendaftaran berhasil! Silakan Login.");
+        toggleAuth(true);
+    };
+
+    function loginSuccess(user) {
+        currentUser = user;
+        setLocalStorage(LS_CURRENT_USER, user.id);
+        
+        document.getElementById("auth").classList.add("hidden");
+        document.getElementById("dashboard").classList.remove("hidden");
+        document.getElementById("userName").innerText = user.name;
+        document.getElementById("userEmail").innerText = user.email;
+        
+        // Reset input form saat login
+        document.getElementById("dataNama").value = '';
+        document.getElementById("dataBerat").value = '';
+        document.getElementById("dataTinggi").value = ''; 
+
+        renderPengukuran();
+        hitungOtomatis(); 
+        
+        ambilDataOtomatis(); 
+        clearInterval(intervalPengukuran); // Pastikan tidak ada interval lama yang berjalan
+        intervalPengukuran = setInterval(ambilDataOtomatis, POLLING_INTERVAL); 
+    }
+
+    document.getElementById("btnLogin").onclick = () => {
+        const email = document.getElementById("loginEmail").value.trim();
+        const pass = document.getElementById("loginPass").value.trim();
+        const users = getLocalStorage(LS_USERS) || [];
+        const u = users.find(x => x.email === email && x.pass === pass);
+        
+        if (!u) return alert("❌ Email atau password salah!");
+        loginSuccess(u);
+    };
+
+    document.getElementById("btnLogout").onclick = () => {
+        clearInterval(intervalPengukuran); 
+        currentUser = null;
+        localStorage.removeItem(LS_CURRENT_USER);
+        
+        document.getElementById("dashboard").classList.add("hidden");
+        document.getElementById("auth").classList.remove("hidden");
+        
+        alert("Anda berhasil logout.");
+        toggleAuth(true); 
+    };
+
+    // --- LOGIC PENCATATAN DATA ---
+    document.getElementById("btnTambahPengukuran").onclick = () => {
+        const nama = document.getElementById("dataNama").value.trim();
+        const tinggi = parseFloat(document.getElementById("dataTinggi").value);
+        const berat = parseFloat(document.getElementById("dataBerat").value);
+
+        if (!nama) return alert("⚠️ Nama/Label Pengukuran wajib diisi.");
+        if (isNaN(tinggi) || tinggi <= 0) return alert("⚠️ Tinggi Badan (cm) wajib diisi dengan angka positif.");
+        if (isNaN(berat) || berat <= 0) return alert("⚠️ Berat Badan (kg) wajib diisi dengan angka positif.");
+        
+        const { bmi, kategori } = hitungBMI(tinggi, berat);
+
+        let data = getLocalStorage(LS_PENGUKURAN) || [];
+        const maxId = data.reduce((max, d) => Math.max(max, d.id || 0), 0);
+        nextPengukuranId = maxId + 1;
+
+        data.push({
+            id: nextPengukuranId,
+            userId: currentUser.id,
+            tanggal: new Date().toLocaleString("id-ID"),
+            nama,
+            tinggi: tinggi.toFixed(2), 
+            berat: berat.toFixed(2),
+            bmi,
+            kategori
+        });
+        setLocalStorage(LS_PENGUKURAN, data);
+        renderPengukuran();
+        
+        alert("✅ Pengukuran berhasil disimpan!");
+
+        // Reset form setelah simpan
+        document.getElementById("dataNama").value = '';
+        document.getElementById("dataBerat").value = '';
+        // dataTinggi biarkan terisi jika sensor aktif, jika tidak, biarkan kosong.
+        if (THINGSPEAK_CHANNEL_ID.includes('GANTI_DENGAN')) {
+            document.getElementById("dataTinggi").value = ''; 
+        }
+        hitungOtomatis(); 
+    };
+
+    function hapusPengukuran(id) {
+        if (!confirm("Apakah Anda yakin ingin menghapus data ini?")) return;
+
+        let data = getLocalStorage(LS_PENGUKURAN) || [];
+        const newData = data.filter(d => d.id !== id);
+        setLocalStorage(LS_PENGUKURAN, newData);
+        renderPengukuran();
+        alert("✅ Data berhasil dihapus.");
+    }
+    
+    // Global function agar bisa diakses dari tombol HTML yang dibuat di renderPengukuran
+    window.hapusPengukuran = hapusPengukuran; 
+
+    // --- LOGIC RENDERING & CHART ---
+    function renderPengukuran(){
+        const allData = getLocalStorage(LS_PENGUKURAN) || [];
+        // Filter data hanya untuk user yang sedang login
+        const userData = allData.filter(d => d.userId === currentUser.id);
+
+        const tbLengkap = document.getElementById("tabelPengukuranLengkap");
+        const tbCepat = document.getElementById("tabelRiwayatCepat");
+        tbLengkap.innerHTML = "";
+        tbCepat.innerHTML = "";
+        
+        document.getElementById("totalPengukuran").innerText = userData.length.toLocaleString("id-ID");
+
+        if (userData.length === 0) {
+            const noData = '<tr><td colspan="7" class="p-4 text-center text-gray-500 border-b">Belum ada data tercatat.</td></tr>';
+            tbLengkap.innerHTML = noData;
+            tbCepat.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-gray-500 border-b">Belum ada data tercatat.</td></tr>';
+        } else {
+            // Sortir data terbaru ke terlama
+            const sortedData = userData.slice().sort((a, b) => (b.id || 0) - (a.id || 0)); 
+            
+            // Render Tabel Lengkap
+            sortedData.forEach(d => { 
+                const { warna } = hitungBMI(parseFloat(d.tinggi), parseFloat(d.berat)); 
+                const tr = document.createElement("tr");
+                tr.className = "hover:bg-gray-50 border-b";
+                tr.innerHTML = `
+                    <td class="p-3 text-left">${d.tanggal.split(',')[0]}</td>
+                    <td class="p-3 text-left font-medium">${d.nama}</td>
+                    <td class="p-3 text-right">${d.tinggi}</td>
+                    <td class="p-3 text-right">${d.berat}</td>
+                    <td class="p-3 text-right font-bold">${d.bmi}</td>
+                    <td class="p-3 text-center ${warna} font-semibold">${d.kategori}</td>
+                    <td class="p-3 text-center">
+                        <button onclick="hapusPengukuran(${d.id})" class="btn bg-red-500 text-white text-xs hover:bg-red-600 p-1.5 h-auto">Hapus</button>
+                    </td>
+                `;
+                tbLengkap.appendChild(tr);
+            });
+
+            // Render Riwayat Cepat (5 data terbaru)
+            sortedData.slice(0, 5).forEach(d => {
+                const { warna } = hitungBMI(parseFloat(d.tinggi), parseFloat(d.berat));
+                const tr = document.createElement("tr");
+                tr.className = "hover:bg-gray-50 border-b";
+                tr.innerHTML = `
+                    <td class="p-3 text-left">${d.tanggal.split(',')[0]}</td>
+                    <td class="p-3 text-left font-medium">${d.nama}</td>
+                    <td class="p-3 text-right">${d.tinggi}</td>
+                    <td class="p-3 text-right font-bold">${d.bmi}</td>
+                    <td class="p-3 text-center ${warna} font-semibold">${d.kategori}</td>
+                `;
+                tbCepat.appendChild(tr);
+            });
+        }
+        updateChart(userData);
+    }
+
+    function updateChart(data) {
+        if (bmiChartInstance) {
+            bmiChartInstance.destroy();
+        }
+
+        // Sortir data dari terlama ke terbaru untuk grafik
+        const chartData = data.slice().sort((a, b) => (a.id || 0) - (b.id || 0));
+
+        const labels = chartData.map(d => d.tanggal.split(',')[0]);
+        const bmis = chartData.map(d => parseFloat(d.bmi));
+
+        const ctx = document.getElementById('bmiChart').getContext('2d');
+        bmiChartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Nilai BMI',
+                    data: bmis,
+                    backgroundColor: 'rgba(20, 184, 166, 0.2)', // teal-500 transparent
+                    borderColor: 'rgb(20, 184, 166)',
+                    borderWidth: 3,
+                    pointBackgroundColor: 'rgb(20, 184, 166)',
+                    tension: 0.4,
+                    fill: true
+                },
+                // Garis referensi batas atas Normal (23.0)
+                {
+                    label: 'Batas Atas Normal (23.0)',
+                    data: labels.map(() => 23.0),
+                    borderColor: 'rgb(52, 211, 153)', // green-400
+                    borderWidth: 1.5,
+                    borderDash: [5, 5],
+                    pointRadius: 0,
+                    fill: false,
+                    hidden: true // Sembunyikan garis ini di legenda
+                },
+                // Garis referensi batas bawah Normal (18.5)
+                {
+                    label: 'Batas Bawah Normal (18.5)',
+                    data: labels.map(() => 18.5),
+                    borderColor: 'rgb(52, 211, 153)', // green-400
+                    borderWidth: 1.5,
+                    borderDash: [5, 5],
+                    pointRadius: 0,
+                    fill: false,
+                    hidden: true // Sembunyikan garis ini di legenda
+                }
+            ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        title: { display: true, text: 'Nilai BMI' },
+                        min: Math.min(16, ...bmis) - 1,
+                        max: Math.max(32, ...bmis) + 1,
+                        ticks: { stepSize: 2.5 },
+                        grid: { borderDash: [5, 5], color: 'rgba(0,0,0,0.05)' },
+                        // Zona Area Normal (18.5 - 23.0) - Asia Pasifik
+                        beforeDraw: (chart) => {
+                            const chartArea = chart.chartArea;
+                            const ctx = chart.ctx;
+                            const yAxis = chart.scales.y;
+
+                            const y18_5 = yAxis.getPixelForValue(18.5);
+                            const y23_0 = yAxis.getPixelForValue(23.0);
+
+                            ctx.save();
+                            ctx.fillStyle = 'rgba(52, 211, 153, 0.1)'; // green-400 transparent
+                            ctx.fillRect(chartArea.left, y23_0, chartArea.right - chartArea.left, y18_5 - y23_0);
+                            ctx.restore();
+                        }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { mode: 'index', intersect: false }
+                }
+            }
+        });
+    }
+
+    // --- LOGIC EXPORT & HAPUS SEMUA ---
+    document.getElementById("btnHapusSemua").onclick = () => {
+        if (confirm("🚨 PERINGATAN! Apakah Anda yakin ingin menghapus SEMUA data pengukuran Anda? Tindakan ini tidak dapat dibatalkan!")){
+            let allData = getLocalStorage(LS_PENGUKURAN) || [];
+            // Filter data, hapus hanya data milik user yang sedang login
+            const newData = allData.filter(d => d.userId !== currentUser.id);
+
+            setLocalStorage(LS_PENGUKURAN, newData);
+            renderPengukuran();
+            alert("✅ Semua data pengukuran Anda berhasil dihapus!");
+        }
+    };
+    
+    document.getElementById("btnDownloadCSV").onclick = exportToCSV;
+
+    function exportToCSV() {
+        const allData = getLocalStorage(LS_PENGUKURAN) || [];
+        const data = allData.filter(d => d.userId === currentUser.id);
+
+        if (data.length === 0) {
+            alert("Tidak ada data pengukuran untuk diunduh.");
+            return;
+        }
+
+        let csv = "ID_Catatan,Tanggal,Nama,Tinggi (cm),Berat (kg),BMI,Kategori\n";
+        data.forEach(d => {
+            // Gunakan replace untuk menghindari pemisahan kolom jika ada koma di nama/label
+            csv += `${d.id},${d.tanggal.replace(/,/g, ' ')},"${d.nama.replace(/"/g, '""')}",${d.tinggi},${d.berat},${d.bmi},"${d.kategori.replace(/"/g, '""')}"\n`;
+        });
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        
+        const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const userName = currentUser.name.replace(/\s/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
+        link.setAttribute("download", `Data_BMI_${userName}_${today}.csv`);
+        
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }
+    // END LOGIC EXPORT CSV
+
+    // --- INISIALISASI HALAMAN ---
+    document.getElementById("toReg").onclick = e => { e.preventDefault(); toggleAuth(false); }
+    document.getElementById("toLogin").onclick = e => { e.preventDefault(); toggleAuth(true); }
+
+    window.onload = () => {
+        const storedUserId = getLocalStorage(LS_CURRENT_USER);
+        if (storedUserId) {
+            const users = getLocalStorage(LS_USERS) || [];
+            const user = users.find(u => u.id === storedUserId);
+            if (user) {
+                loginSuccess(user);
+            } else {
+                localStorage.removeItem(LS_CURRENT_USER); // User ID tidak ditemukan, hapus sesi
+                document.getElementById("auth").classList.remove("hidden");
+                toggleAuth(true);
+            }
+        } else {
+            document.getElementById("auth").classList.remove("hidden");
+            toggleAuth(true); 
+        }
+    };
+
+</script>
+</body>
+</html>
